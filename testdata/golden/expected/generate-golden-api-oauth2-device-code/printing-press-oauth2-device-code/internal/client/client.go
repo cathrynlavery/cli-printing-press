@@ -4738,6 +4738,18 @@ func ClassifyTLSVerification(err error) (kind, fix string, ok bool) {
 	if errors.As(err, &roots) {
 		return "chain", "set --ca-cert, PRINTING_PRESS_OAUTH2_CA_CERT, or ca_cert", true
 	}
+	var invalid x509.CertificateInvalidError
+	if errors.As(err, &invalid) {
+		return "", "", false
+	}
+	var verified *tls.CertificateVerificationError
+	if errors.As(err, &verified) && verified != nil && verified.Err != nil {
+		// shortcut: match Darwin's untyped English trust message; remove when Go preserves its type.
+		reason := verified.Err.Error()
+		if strings.HasPrefix(reason, "x509: ") && strings.HasSuffix(reason, "certificate is not trusted") {
+			return "chain", "set --ca-cert, PRINTING_PRESS_OAUTH2_CA_CERT, or ca_cert", true
+		}
+	}
 	return "", "", false
 }
 

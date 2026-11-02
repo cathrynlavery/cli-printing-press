@@ -376,7 +376,6 @@ func newPlatformClientCmd(flags *rootFlags) *cobra.Command {
 		newPlatformClientDeleteCmd(flags),
 		newPlatformClientCacheCmd(flags),
 	)
-
 	return command
 }
 

@@ -324,6 +324,34 @@ func TestTLSTrustClassifySynthetic(t *testing.T) {
 	}
 }
 
+func TestTLSTrustDarwinVerificationWrapper(t *testing.T) {
+	untrusted := errors.New("x509: “leaf” certificate is not trusted")
+	for _, tc := range []struct {
+		name string
+		err error
+		kind string
+		terminal bool
+	}{
+		{"wrapped native trust", fmt.Errorf("dial: %w", &tls.CertificateVerificationError{Err: untrusted}), "chain", true},
+		{"untyped trust text", untrusted, "", false},
+		{"network trust text", fmt.Errorf("network: %w", untrusted), "", false},
+		{"other TLS", errors.New("remote error: tls: bad certificate"), "", false},
+		{"other verification", &tls.CertificateVerificationError{Err: errors.New("other verification failure")}, "", true},
+		{"wrapped expiry", &tls.CertificateVerificationError{Err: x509.CertificateInvalidError{Reason: x509.Expired}}, "", true},
+		{"nil", nil, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			kind, fix, ok := ClassifyTLSVerification(tc.err)
+			if kind != tc.kind || ok != (tc.kind != "") || (ok && !tlsTrustFix(fix, "ca")) {
+				t.Fatalf("classification = %q, %q, %v", kind, fix, ok)
+			}
+			if got := isCertificateVerificationError(tc.err); got != tc.terminal {
+				t.Fatalf("terminal verification = %v, want %v", got, tc.terminal)
+			}
+		})
+	}
+}
+
 func TestTLSTrustSymlinkAndSnapshot(t *testing.T) {
 	caPEM, ca, caKey := tlsTrustMintCA(t)
 	leaf := tlsTrustMintLeaf(t, ca, caKey, "", net.IPv4(127, 0, 0, 1), 6)
