@@ -199,6 +199,10 @@ func chromeDialTLS(ctx context.Context, addr string, alpn []string, trust resolv
 	}
 	if err := conn.HandshakeContext(ctx); err != nil {
 		raw.Close()
+		var verified *utls.CertificateVerificationError
+		if errors.As(err, &verified) && verified != nil {
+			return nil, &tls.CertificateVerificationError{UnverifiedCertificates: verified.UnverifiedCertificates, Err: verified.Err}
+		}
 		return nil, err
 	}
 	return conn, nil
