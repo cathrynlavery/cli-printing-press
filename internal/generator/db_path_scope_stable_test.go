@@ -524,6 +524,7 @@ func TestStableStoreScopeIdleSQLiteConnectionIsNotAdopted(t *testing.T) {
 	stable := filepath.Join(dir, "data-stable.db")
 	legacy := filepath.Join(dir, "data-legacy.db")
 	setLegacyDBClaimSuppressed(false)
+	writePrivateFile(t, legacy, "")
 
 	db, err := sql.Open("sqlite", legacy)
 	if err != nil {
