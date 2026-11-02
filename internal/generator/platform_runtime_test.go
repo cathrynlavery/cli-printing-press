@@ -32,6 +32,6 @@ func TestGeneratedPlatformRuntimeContract(t *testing.T) {
 
 	requireGeneratedCompiles(t, outputDir)
 	runGoCommandRequired(t, outputDir, "test", "./internal/platform", "-count=1")
-	runGoCommandRequired(t, outputDir, "test", "./internal/cli", "-run", "TestPlatformCLIConformance", "-count=1")
+	runGoCommandRequired(t, outputDir, "test", "./internal/cli", "-run", "TestPlatform(CLIConformance|ClientMutationDryRunNoEffects)", "-count=1")
 	runGoCommandRequired(t, outputDir, "test", "./internal/client", "-run", "TestPlatformCacheKeyContract", "-count=1")
 }

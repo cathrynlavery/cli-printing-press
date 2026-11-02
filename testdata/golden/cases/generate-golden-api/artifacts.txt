@@ -53,6 +53,7 @@ printing-press-golden/internal/cli/doctor.go
 printing-press-golden/internal/store/store.go
 printing-press-golden/internal/cliutil/verifyenv.go
 printing-press-golden/internal/cli/profile.go
+printing-press-golden/internal/cli/platform_client.go
 printing-press-golden/internal/cli/feedback.go
 printing-press-golden/internal/cli/sync.go
 printing-press-golden/internal/cli/analytics.go
