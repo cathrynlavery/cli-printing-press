@@ -980,6 +980,22 @@ func TestPlatformClientMutationDryRunNoEffects(t *testing.T) {
 		return files
 	}
 	before := snapshot()
+	for _, args := range [][]string{
+		{"add", "preview-tenant"}, {"source", "set", "missing"},
+		{"set-default", "missing"}, {"delete", "missing"}, {"cache", "clear", "missing"},
+		{"migrate", "preview-tenant"},
+	} {
+		root := RootCmd()
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(append(append([]string{"client"}, args...), "--dry-run", "--json"))
+		if err := root.Execute(); err == nil {
+			t.Fatalf("dry-run accepted invalid local state: %v", args)
+		}
+		if !reflect.DeepEqual(before, snapshot()) {
+			t.Fatal("dry-run validation changed decoy state")
+		}
+	}
 	for _, action := range []string{"add", "source set", "set-default", "migrate", "delete", "cache clear"} {
 		t.Run(action, func(t *testing.T) {
 			root := RootCmd()
@@ -987,7 +1003,15 @@ func TestPlatformClientMutationDryRunNoEffects(t *testing.T) {
 			root.SetOut(&output)
 			root.SetErr(&bytes.Buffer{})
 			args := append([]string{"client"}, strings.Fields(action)...)
-			root.SetArgs(append(args, "preview-tenant", "--dry-run", "--json"))
+			name := "preview-tenant"
+			if action == "add" {
+				name = "new-tenant"
+			}
+			args = append(args, name, "--dry-run", "--json")
+			if action == "add" || action == "source set" || action == "migrate" {
+				args = append(args, "--credential-ref", "op://Synthetic/Profile/token", "--expected-account-id", "before")
+			}
+			root.SetArgs(args)
 			if err := root.Execute(); err != nil {
 				t.Fatal(err)
 			}

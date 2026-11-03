@@ -358,6 +358,20 @@ func previewPlatformClientChange(cmd *cobra.Command, flags *rootFlags, name, act
 	if err := platform.ValidateProfileName(name); err != nil {
 		return err
 	}
+	if action == "set-default" || action == "delete" || action == "cache clear" {
+		profile, err := platform.LoadProfile(name)
+		if err != nil {
+			return err
+		}
+		if action == "cache clear" {
+			if registeredPlatformSource == nil {
+				return errors.New("this CLI has no registered tenant identity adapter")
+			}
+			if _, ok := profile.Sources[registeredPlatformSource.Source]; !ok {
+				return errors.New("client profile has no configuration for this source")
+			}
+		}
+	}
 	return flags.printJSON(cmd, map[string]any{
 		"dry_run": true, "planned_action": "client " + action, "client_profile": name,
 	})
@@ -471,10 +485,6 @@ func newPlatformClientAddCmd(flags *rootFlags) *cobra.Command {
 	command := &cobra.Command{
 		Use: "add <name>", Short: "Create a client profile using references and non-secret identity assertions", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if flags.dryRun {
-				return previewPlatformClientChange(cmd, flags, args[0], "add")
-			}
-
 			if registeredPlatformSource == nil {
 				return errors.New("this CLI has no registered tenant identity adapter")
 			}
@@ -484,6 +494,12 @@ func newPlatformClientAddCmd(flags *rootFlags) *cobra.Command {
 				return err
 			}
 			sourceProfile := values.sourceProfile()
+			if err := sourceProfile.Validate(); err != nil {
+				return err
+			}
+			if flags.dryRun {
+				return previewPlatformClientChange(cmd, flags, args[0], "add")
+			}
 			if _, err := platformCredentialResolver(sourceProfile); err != nil {
 				return err
 			}
@@ -504,10 +520,6 @@ func newPlatformClientSourceSetCmd(flags *rootFlags) *cobra.Command {
 	setCommand := &cobra.Command{
 		Use: "set <name>", Short: "Set this CLI source on an existing client profile", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if flags.dryRun {
-				return previewPlatformClientChange(cmd, flags, args[0], "source set")
-			}
-
 			if registeredPlatformSource == nil {
 				return errors.New("this CLI has no registered tenant identity adapter")
 			}
@@ -516,6 +528,12 @@ func newPlatformClientSourceSetCmd(flags *rootFlags) *cobra.Command {
 				return err
 			}
 			sourceProfile := values.sourceProfile()
+			if err := sourceProfile.Validate(); err != nil {
+				return err
+			}
+			if flags.dryRun {
+				return previewPlatformClientChange(cmd, flags, args[0], "source set")
+			}
 			if _, err := platformCredentialResolver(sourceProfile); err != nil {
 				return err
 			}
@@ -613,10 +631,6 @@ func newPlatformClientMigrateCmd(flags *rootFlags) *cobra.Command {
 	var legacyConfig, legacyDB string
 	var cleanupLegacy bool
 	command := &cobra.Command{Use: "migrate <name>", Short: "Create or add a source only after a live gate; preserve and quarantine unproven legacy state", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) (retErr error) {
-		if flags.dryRun {
-			return previewPlatformClientChange(cmd, flags, args[0], "migrate")
-		}
-
 		if registeredPlatformSource == nil {
 			return errors.New("this CLI has no registered tenant identity adapter")
 		}
@@ -638,11 +652,17 @@ func newPlatformClientMigrateCmd(flags *rootFlags) *cobra.Command {
 		default:
 			return err
 		}
-		resolver, err := platformCredentialResolver(candidate)
-		if err != nil {
+		if err := profile.Validate(); err != nil {
 			return err
 		}
 		legacy, err := platform.InspectLegacyMigrationPaths(legacyConfig, legacyDB)
+		if err != nil {
+			return err
+		}
+		if flags.dryRun {
+			return previewPlatformClientChange(cmd, flags, args[0], "migrate")
+		}
+		resolver, err := platformCredentialResolver(candidate)
 		if err != nil {
 			return err
 		}
