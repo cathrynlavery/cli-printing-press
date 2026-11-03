@@ -95,10 +95,12 @@ if [[ "${#cases[@]}" -eq 0 ]]; then
   cases=("${default_cases[@]}")
 fi
 
-binary="./cli-printing-press"
+mkdir -p .gotmp
+binary_dir=$(mktemp -d .gotmp/generator-verify-bin.XXXXXX)
+binary="./$binary_dir/cli-printing-press"
+trap 'find "$binary_dir" -depth -delete' EXIT
 echo "Building $binary"
 go build -o "$binary" ./cmd/cli-printing-press
-trap 'rm -f "$binary"' EXIT
 
 if [[ "$keep" != "true" ]]; then
   rm -rf "$output_root"
